@@ -5,86 +5,138 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>حسابدار هوشمند متراژ</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-body{font-family:Tahoma;background:#f1f3f6;margin:0;padding:18px;color:#222}
-.container{max-width:500px;margin:auto}
-h2{text-align:center;color:#173b63}
-.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 9px #ddd}
-input,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #ccc;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#eef2f6;font-family:Tahoma;color:#202b3c}
+main{max-width:520px;margin:auto}
+h2{text-align:center;color:#164b78}
+.card{background:white;border-radius:15px;padding:17px;margin:14px 0;box-shadow:0 3px 12px #0001}
+input,button,textarea{width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #ccd3dc;font-size:16px}
 button{background:#1769aa;color:white;border:0;font-weight:bold}
-.result{font-size:21px;color:#087c45;font-weight:bold;text-align:center}
-img{max-width:100%;border-radius:10px;margin-top:10px}
+.secondary{background:#e8eff7;color:#164b78}
+img{width:100%;border-radius:10px;margin-top:10px}
+.result{text-align:center;font-size:22px;font-weight:bold;color:#087c45}
+.small{font-size:13px;color:#667085;line-height:2}
+.item{border-bottom:1px solid #ddd;padding:10px 0}
 </style>
 </head>
 <body>
-<div class="container">
+<main>
 <h2>حسابدار هوشمند متراژ</h2>
 
 <div class="card">
-<h3>ثبت متراژ</h3>
-<p>مثلاً ۳۱۰ یعنی ۳ متر و ۱۰ سانتی‌متر</p>
-<input id="length" placeholder="طول (مثلاً ۳۱۰)">
-<input id="width" placeholder="عرض (مثلاً ۹۷)">
-<button onclick="add()">ثبت و محاسبه</button>
-<p class="result" id="result">۰ متر مربع</p>
-</div>
-
-<div class="card">
-<h3>جمع کل</h3>
-<p class="result" id="total">۰ متر مربع</p>
-<button onclick="resetAll()">پاک کردن همه</button>
-</div>
-
-<div class="card">
-<h3>انتخاب عکس دست‌نوشته</h3>
+<h3>📷 خواندن عکس برگه</h3>
 <input type="file" id="photo" accept="image/*" capture="environment">
-<img id="preview" style="display:none">
-<p>فعلاً عکس برای مشاهده ثبت می‌شود؛ خواندن و محاسبه خودکار دست‌نوشته در نسخه بعد اضافه می‌شود.</p>
+<img id="preview" hidden>
+<button onclick="readPhoto()">تشخیص اعداد عکس</button>
+<p id="status" class="small">ابتدا عکس برگه را انتخاب کن.</p>
+<textarea id="ocrText" rows="4" placeholder="متن تشخیص داده‌شده اینجا نمایش داده می‌شود"></textarea>
+<button class="secondary" onclick="extractRows()">استخراج ردیف‌ها از متن</button>
+<p class="small">اعداد فارسی و انگلیسی پشتیبانی می‌شوند. نتیجه را حتماً بررسی کن.</p>
 </div>
 
 <div class="card">
-<h3>سوابق محاسبات</h3>
-<div id="history"></div>
+<h3>🧮 ثبت دستی متراژ</h3>
+<input id="length" placeholder="طول؛ مثلاً ۳۱۰">
+<input id="width" placeholder="عرض؛ مثلاً ۹۷">
+<button onclick="addManual()">ثبت و محاسبه</button>
 </div>
+
+<div class="card">
+<h3>📋 ردیف‌های محاسبه</h3>
+<div id="history">هنوز ردیفی ثبت نشده است.</div>
+<p class="result" id="total">جمع کل: ۰ متر مربع</p>
+<button class="secondary" onclick="clearAll()">پاک کردن همه</button>
 </div>
+</main>
 
 <script>
-let total=0;
-function convert(v){
-v=String(v).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
-.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
-return Number(v)/100;
+let rows=[];
+const digits='۰۱۲۳۴۵۶۷۸۹';
+function normalize(s){
+return String(s)
+.replace(/[۰-۹]/g,c=>digits.indexOf(c))
+.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+.replace(/[٫,]/g,'.');
 }
-function add(){
+function convert(v){
+let n=Number(normalize(v).trim());
+return Number.isFinite(n)&&n>0?n/100:null;
+}
+function addRow(l,w){
+if(l===null||w===null)return;
+rows.push({l,w,area:l*w});
+render();
+}
+function addManual(){
 let l=convert(document.getElementById('length').value);
 let w=convert(document.getElementById('width').value);
-if(!l||!w||l<0||w<0){alert('طول و عرض را درست وارد کن');return;}
-let area=l*w;
-total+=area;
-document.getElementById('result').innerText=area.toFixed(4)+' متر مربع';
-document.getElementById('total').innerText=total.toFixed(4)+' متر مربع';
-let item=document.createElement('p');
-item.textContent=l+' × '+w+' = '+area.toFixed(4)+' متر مربع';
-document.getElementById('history').prepend(item);
+if(l===null||w===null){alert('طول و عرض را درست وارد کن');return;}
+addRow(l,w);
 document.getElementById('length').value='';
 document.getElementById('width').value='';
 }
-function resetAll(){
-if(confirm('تمام محاسبات پاک شود؟')){
-total=0;
-document.getElementById('total').innerText='۰ متر مربع';
-document.getElementById('result').innerText='۰ متر مربع';
-document.getElementById('history').innerHTML='';
+function render(){
+let h=document.getElementById('history');
+h.innerHTML='';
+let total=0;
+rows.forEach((r,i)=>{
+total+=r.area;
+let d=document.createElement('div');
+d.className='item';
+d.textContent=`ردیف ${i+1}: ${r.l.toFixed(2)} × ${r.w.toFixed(2)} = ${r.area.toFixed(4)} متر مربع`;
+let b=document.createElement('button');
+b.textContent='حذف این ردیف';
+b.className='secondary';
+b.onclick=()=>{rows.splice(i,1);render();};
+d.appendChild(b);
+h.appendChild(d);
+});
+if(!rows.length)h.textContent='هنوز ردیفی ثبت نشده است.';
+document.getElementById('total').textContent='جمع کل: '+total.toFixed(4)+' متر مربع';
+}
+async function readPhoto(){
+let f=document.getElementById('photo').files[0];
+if(!f){alert('اول عکس انتخاب کن');return;}
+document.getElementById('status').textContent='در حال خواندن عکس... لطفاً صبر کن';
+try{
+let result=await Tesseract.recognize(f,'eng+fas',{
+logger:m=>{
+if(m.status==='recognizing text')
+document.getElementById('status').textContent='در حال تشخیص: '+Math.round((m.progress||0)*100)+'٪';
+}
+});
+document.getElementById('ocrText').value=result.data.text;
+document.getElementById('status').textContent='تشخیص تمام شد. متن را بررسی کن.';
+}catch(e){
+document.getElementById('status').textContent='خطا در تشخیص. اینترنت را بررسی کن و دوباره امتحان کن.';
 }
 }
-document.getElementById('photo').onchange=function(e){
+function extractRows(){
+let text=normalize(document.getElementById('ocrText').value);
+let lines=text.split(/\n/);
+let found=0;
+for(let line of lines){
+let nums=line.match(/\d+(?:\.\d+)?/g);
+if(nums&&nums.length>=2){
+let l=convert(nums[0]),w=convert(nums[1]);
+if(l&&w){addRow(l,w);found++;}
+}
+}
+if(!found)alert('ردیفی پیدا نشد. متن یا اعداد را دستی اصلاح کن.');
+}
+document.getElementById('photo').onchange=e=>{
 let f=e.target.files[0];
 if(f){
 let img=document.getElementById('preview');
 img.src=URL.createObjectURL(f);
-img.style.display='block';
+img.hidden=false;
 }
 };
+function clearAll(){
+if(confirm('تمام ردیف‌ها پاک شوند؟')){rows=[];render();}
+}
 </script>
 </body>
 </html>
