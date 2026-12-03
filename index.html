@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حسابدار هوشمند متراژ</title>
+<style>
+body{font-family:Tahoma;background:#f1f3f6;margin:0;padding:18px;color:#222}
+.container{max-width:500px;margin:auto}
+h2{text-align:center;color:#173b63}
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 9px #ddd}
+input,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #ccc;font-size:16px}
+button{background:#1769aa;color:white;border:0;font-weight:bold}
+.result{font-size:21px;color:#087c45;font-weight:bold;text-align:center}
+img{max-width:100%;border-radius:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>حسابدار هوشمند متراژ</h2>
+
+<div class="card">
+<h3>ثبت متراژ</h3>
+<p>مثلاً ۳۱۰ یعنی ۳ متر و ۱۰ سانتی‌متر</p>
+<input id="length" placeholder="طول (مثلاً ۳۱۰)">
+<input id="width" placeholder="عرض (مثلاً ۹۷)">
+<button onclick="add()">ثبت و محاسبه</button>
+<p class="result" id="result">۰ متر مربع</p>
+</div>
+
+<div class="card">
+<h3>جمع کل</h3>
+<p class="result" id="total">۰ متر مربع</p>
+<button onclick="resetAll()">پاک کردن همه</button>
+</div>
+
+<div class="card">
+<h3>انتخاب عکس دست‌نوشته</h3>
+<input type="file" id="photo" accept="image/*" capture="environment">
+<img id="preview" style="display:none">
+<p>فعلاً عکس برای مشاهده ثبت می‌شود؛ خواندن و محاسبه خودکار دست‌نوشته در نسخه بعد اضافه می‌شود.</p>
+</div>
+
+<div class="card">
+<h3>سوابق محاسبات</h3>
+<div id="history"></div>
+</div>
+</div>
+
+<script>
+let total=0;
+function convert(v){
+v=String(v).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
+.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+return Number(v)/100;
+}
+function add(){
+let l=convert(document.getElementById('length').value);
+let w=convert(document.getElementById('width').value);
+if(!l||!w||l<0||w<0){alert('طول و عرض را درست وارد کن');return;}
+let area=l*w;
+total+=area;
+document.getElementById('result').innerText=area.toFixed(4)+' متر مربع';
+document.getElementById('total').innerText=total.toFixed(4)+' متر مربع';
+let item=document.createElement('p');
+item.textContent=l+' × '+w+' = '+area.toFixed(4)+' متر مربع';
+document.getElementById('history').prepend(item);
+document.getElementById('length').value='';
+document.getElementById('width').value='';
+}
+function resetAll(){
+if(confirm('تمام محاسبات پاک شود؟')){
+total=0;
+document.getElementById('total').innerText='۰ متر مربع';
+document.getElementById('result').innerText='۰ متر مربع';
+document.getElementById('history').innerHTML='';
+}
+}
+document.getElementById('photo').onchange=function(e){
+let f=e.target.files[0];
+if(f){
+let img=document.getElementById('preview');
+img.src=URL.createObjectURL(f);
+img.style.display='block';
+}
+};
+</script>
+</body>
+</html>
